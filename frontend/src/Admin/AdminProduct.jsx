@@ -13,7 +13,6 @@ const AdminProduct = () => {
       })
       .then((result) => {
         setProducts(result);
-        console.log(result);
       });
   }, [products]);
 

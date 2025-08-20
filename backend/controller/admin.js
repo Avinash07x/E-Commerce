@@ -4,19 +4,11 @@ const nodemailer = require("nodemailer");
 
 const adminproducts = async (req, res) => {
   try {
-    const PImage = req.file.filename;
+    const PImage = req.file?.filename;
     const { Title, Desc, Price, Rating, Size, BestSeller } = req.body;
 
-    if (
-      !Title ||
-      !Desc ||
-      !Price ||
-      !Rating ||
-      !Size ||
-      !BestSeller ||
-      !PImage
-    ) {
-      res.status(400).json({ message: "All fields are required 🫤" });
+    if (!Title || !Desc || !Price || !Rating || !Size || !BestSeller || !PImage) {
+      return res.status(400).json({ message: "All fields are required 🫤" });
     }
 
     const record = new AdminProductCollection({
@@ -24,13 +16,15 @@ const adminproducts = async (req, res) => {
       ProductDescription: Desc,
       ProductPrice: parseFloat(Price),
       ProductRating: parseFloat(Rating),
-      ProductSizes: Size,
+      ProductSizes: Array.isArray(Size) ? Size : [Size],
       ProductBestSeller: JSON.parse(BestSeller),
       ProductImage: PImage,
     });
+
     await record.save();
     res.status(200).json({ message: "Successfully Insert Product 😍" });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "Internal Server Error 🫤" });
   }
 };
@@ -74,7 +68,7 @@ const adminNewProductUpdate = async (req, res) => {
       ProductDescription: Desc,
       ProductPrice: Price,
       ProductRating: Rating,
-      ProductSizes: Size,
+      ProductSizes: Array.isArray(Size) ? Size : [Size],
       ProductBestSeller: BestSeller,
       ProductStatus: PStatus,
     });
@@ -118,22 +112,21 @@ const usermailReply = async (req, res) => {
   try {
     const { to, sub, mailBody } = req.body;
     const id = req.params.abc;
+
     const transporter = nodemailer.createTransport({
-      host: "smtp.gmail.com",
-      port: 587,
-      secure: false, // true for 465, false for other ports
+      service: "gmail",
       auth: {
         user: "dkexpress06@gmail.com",
-        pass: "isrluqaunwephlts",
+        pass: "isrluqaunwephlts", // App Password
       },
     });
 
-    const info = transporter.sendMail({
+    await transporter.sendMail({
       from: '"OnlineShop" <dkexpress06@gmail.com>',
-      to: to,
+      to,
       subject: sub,
-      text: mailBody, // plain‑text body
-      html: mailBody, // HTML body
+      text: mailBody,
+      html: mailBody,
     });
 
     await QueryCollections.findByIdAndUpdate(id, {
@@ -142,6 +135,7 @@ const usermailReply = async (req, res) => {
 
     res.status(200).json({ message: "Successfully Reply 😉" });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "Internal Server Error 🫤" });
   }
 };
